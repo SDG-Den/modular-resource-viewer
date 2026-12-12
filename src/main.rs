@@ -11,29 +11,24 @@ use std::path::{Path, PathBuf};
 use config::Config;
 use theme::Theme;
 
+const NO_CONFIG_MESSAGE: &str = "You launched modular-resource-viewer without a config!\n\nPlace a config in ~/.config/modular-resource-viewer or launch the program with a specific config.";
+
 fn main() -> eframe::Result {
-    let Some(config_path) = find_config_path() else {
-        eprintln!(
-            "usage: modular-resource-viewer [config.json]\n\
-             \n\
-             No configuration file was given and none was found at:\n\
-             \x20 $XDG_CONFIG_HOME/modular-resource-viewer/config.json\n\
-             \x20 $HOME/.config/modular-resource-viewer/config.json\n\
-             \x20 ./config.json\n\
-             \x20 ./test.json"
-        );
-        std::process::exit(2);
-    };
-
-    let config = match Config::load(&config_path) {
-        Ok(config) => config,
-        Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+    let (config, theme, notice) = match find_config_path() {
+        Some(config_path) => {
+            let config = match Config::load(&config_path) {
+                Ok(config) => config,
+                Err(err) => {
+                    eprintln!("{err}");
+                    std::process::exit(1);
+                }
+            };
+            let theme = Theme::load(&config_path, config.theme.as_deref());
+            (config, theme, None)
         }
+        None => (Config::default(), Theme::default(), Some(NO_CONFIG_MESSAGE)),
     };
 
-    let theme = Theme::load(&config_path, config.theme.as_deref());
     let options = eframe::NativeOptions {
         viewport: config.viewport(),
         ..Default::default()
@@ -42,7 +37,7 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "modular-resource-viewer",
         options,
-        Box::new(move |cc| Ok(Box::new(app::ViewerApp::new(cc, config, theme)))),
+        Box::new(move |cc| Ok(Box::new(app::ViewerApp::new(cc, config, theme, notice)))),
     )
 }
 
@@ -72,6 +67,19 @@ fn find_config_path() -> Option<PathBuf> {
                 .join("config.json"),
         );
     }
+
+    let config_dirs = std::env::var("XDG_CONFIG_DIRS").unwrap_or_else(|_| "/etc/xdg".to_string());
+    for dir in config_dirs.split(':').filter(|dir| !dir.is_empty()) {
+        candidates.push(
+            Path::new(dir)
+                .join("modular-resource-viewer")
+                .join("config.json"),
+        );
+    }
+
+    candidates.push(PathBuf::from(
+        "/usr/share/modular-resource-viewer/config.json",
+    ));
     candidates.push(PathBuf::from("config.json"));
     candidates.push(PathBuf::from("test.json"));
 

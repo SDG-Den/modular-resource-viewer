@@ -95,6 +95,27 @@ impl Outcome {
     }
 }
 
+/// Launch a click action without collecting its output. The process is
+/// detached from the poll cycle and continues independently.
+pub fn run_click_action(command: &str) {
+    match Command::new("sh")
+        .arg("-c")
+        .arg(command)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        Ok(mut child) => {
+            // Reap the action when it exits without blocking the poll thread.
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+        }
+        Err(err) => eprintln!("onclick action failed to start: {err}"),
+    }
+}
+
 pub fn run_module(module: &ModuleConfig, timeout: Duration) -> Outcome {
     let mut child = match Command::new("sh")
         .arg("-c")
@@ -243,6 +264,7 @@ mod tests {
             variant: None,
             history: None,
             states: Vec::new(),
+            onclick: None,
         }
     }
 

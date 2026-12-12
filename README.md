@@ -22,6 +22,21 @@ nix build
 ./result/bin/modular-resource-viewer test.json
 ```
 
+## Arch Linux
+
+A VCS `PKGBUILD` lives in [`packaging/arch/`](packaging/arch/). It builds the
+latest upstream source and installs the desktop entry, icon, docs, examples,
+and a default config:
+
+```sh
+git clone https://github.com/SDG-Den/modular-resource-viewer.git
+cd modular-resource-viewer/packaging/arch
+makepkg -si
+```
+
+See [`packaging/arch/README.md`](packaging/arch/README.md) for local-checkout
+builds, config overrides, autostart, and package checks.
+
 ## Configuration
 
 The full schema — global fields, every module, return/display types, grid
@@ -63,7 +78,9 @@ by Stylix) are also accepted. See the theme section of the configuration doc.
 
 This is intentionally a single-view runner, not a monitoring platform:
 
-- One config, one window, one process.
+- One config, one window, one process. With no config, the window opens with a
+  message explaining where to put one.
+- Each module has a small `RUN` button that runs its command immediately.
 - Commands run sequentially on a worker thread with a timeout.
 - No plugin system; flexibility comes from arbitrary commands and the module
   types.

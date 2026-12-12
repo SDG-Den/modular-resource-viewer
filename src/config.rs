@@ -47,6 +47,22 @@ pub struct Config {
     pub modules: Vec<ModuleConfig>,
 }
 
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            theme: None,
+            gridwidth: default_gridwidth(),
+            gridheight: default_gridheight(),
+            fullscreen: true,
+            monitor: None,
+            updaterate: default_updaterate(),
+            timeout: None,
+            gap: default_gap(),
+            modules: Vec::new(),
+        }
+    }
+}
+
 impl Config {
     pub fn load(path: &Path) -> Result<Self, String> {
         let text = fs::read_to_string(path)
@@ -184,6 +200,46 @@ pub struct ModuleConfig {
     /// Switch module's value-to-style lookup table.
     #[serde(default)]
     pub states: Vec<SwitchState>,
+
+    /// Optional action for clicking the module body itself. The small RUN
+    /// button always runs the module command; this controls the rest of the
+    /// cell.
+    #[serde(default)]
+    pub onclick: Option<OnClick>,
+}
+
+/// What clicking a module body does.
+///
+/// String form: `"none"` or `"run"`.
+/// Object form: `{ "command": "some shell command" }` for a fire-and-forget
+/// action whose output is ignored.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum OnClick {
+    Mode(OnClickMode),
+    Exec(OnClickExec),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OnClickMode {
+    None,
+    Run,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct OnClickExec {
+    pub command: String,
+}
+
+impl OnClick {
+    pub fn is_enabled(&self) -> bool {
+        match self {
+            Self::Mode(OnClickMode::None) => false,
+            Self::Mode(OnClickMode::Run) => true,
+            Self::Exec(exec) => !exec.command.trim().is_empty(),
+        }
+    }
 }
 
 impl ModuleConfig {
@@ -386,6 +442,29 @@ mod tests {
         assert_eq!(config.modules[0].kind, ModuleKind::Speedometer);
         assert_eq!(config.modules[1].kind, ModuleKind::Meter);
         assert_eq!(config.modules[1].grid_rect(16, 9).w, 5);
+        assert!(matches!(
+            config.modules[0].onclick,
+            Some(OnClick::Mode(OnClickMode::Run))
+        ));
+    }
+
+    #[test]
+    fn parses_onclick_exec() {
+        let config: Config = serde_json::from_str(
+            r#"{
+                "modules": [{
+                    "type": "value",
+                    "command": "echo static",
+                    "onclick": { "command": "notify-send hello" }
+                }]
+            }"#,
+        )
+        .unwrap();
+
+        match &config.modules[0].onclick {
+            Some(OnClick::Exec(exec)) => assert_eq!(exec.command, "notify-send hello"),
+            other => panic!("unexpected onclick: {other:?}"),
+        }
     }
 
     #[test]

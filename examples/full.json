@@ -16,7 +16,8 @@
       "gridpos": "0,0",
       "gridsize": "4,4",
       "warnlevel": 80,
-      "critlevel": 95
+      "critlevel": 95,
+      "onclick": "run"
     },
     {
       "type": "meter",

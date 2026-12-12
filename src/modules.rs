@@ -723,6 +723,7 @@ mod tests {
             variant: None,
             history: None,
             states: Vec::new(),
+            onclick: None,
         };
         let runtime = Runtime {
             seen_max: 8.0,

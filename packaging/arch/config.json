@@ -1,0 +1,48 @@
+{
+  "theme": "./theme.json",
+  "gridwidth": 16,
+  "gridheight": 9,
+  "fullscreen": true,
+  "updaterate": 2,
+  "timeout": 2,
+  "gap": 8,
+  "modules": [
+    {
+      "type": "speedometer",
+      "title": "CPU",
+      "command": "top -bn 2 -d 0.01 | grep '^%Cpu' | tail -n 1 | awk '{print $2+$4+$6}'",
+      "returntype": "float",
+      "displaytype": "percent",
+      "gridpos": "0,0",
+      "gridsize": "4,4",
+      "warnlevel": 80,
+      "critlevel": 95,
+      "onclick": "run"
+    },
+    {
+      "type": "meter",
+      "title": "RAM used",
+      "command": "free -m | awk '/Mem:/ {printf \"%.1f\", $3/1024}'",
+      "returntype": "float",
+      "displaytype": "GB",
+      "min": 0,
+      "max": 0,
+      "direction": "right",
+      "gridpos": "4,0",
+      "gridsize": "6,2",
+      "onclick": "run"
+    },
+    {
+      "type": "graph",
+      "title": "Load average",
+      "command": "cut -d' ' -f1 /proc/loadavg",
+      "returntype": "float",
+      "displaytype": "raw",
+      "variant": "line",
+      "history": 60,
+      "gridpos": "4,2",
+      "gridsize": "6,3",
+      "onclick": "run"
+    }
+  ]
+}

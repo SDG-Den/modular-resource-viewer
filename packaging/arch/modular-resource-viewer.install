@@ -1,0 +1,8 @@
+post_install() {
+  echo "Default config: /etc/xdg/modular-resource-viewer/config.json"
+  echo "User override:  ~/.config/modular-resource-viewer/config.json"
+}
+
+post_upgrade() {
+  post_install
+}

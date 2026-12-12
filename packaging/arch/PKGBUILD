@@ -1,0 +1,99 @@
+# Maintainer: Den <den@example.invalid>
+# shellcheck disable=SC2034,SC2154
+# Builds the latest upstream source. To build an uncommitted local checkout:
+#   MRV_REPO="file:///absolute/path/to/modular-resource-viewer" makepkg -si
+pkgname=modular-resource-viewer-git
+pkgver=r1.0000000
+pkgrel=1
+pkgdesc='JSON-configured command-output dashboard for Linux'
+arch=('x86_64' 'aarch64')
+url='https://github.com/SDG-Den/modular-resource-viewer'
+license=('GPL-3.0-only')
+depends=(
+  bash
+  gcc-libs
+  glibc
+  libglvnd
+  libx11
+  libxcursor
+  libxi
+  libxkbcommon
+  libxrandr
+  wayland
+  xkeyboard-config
+)
+makedepends=(
+  cargo
+  git
+  mesa
+  pkgconf
+  rust
+  wayland-protocols
+)
+optdepends=(
+  'coreutils: cut/head/tr/uname example commands'
+  'gawk: awk-based example commands'
+  'grep: example pipelines'
+  'iputils: ping example command'
+  'procps-ng: top/free/ps example commands'
+  'systemd: systemctl example command'
+)
+provides=('modular-resource-viewer')
+conflicts=('modular-resource-viewer')
+backup=(
+  'etc/xdg/modular-resource-viewer/config.json'
+  'etc/xdg/modular-resource-viewer/theme.json'
+)
+install=modular-resource-viewer.install
+
+_repo="${MRV_REPO:-$url.git}"
+source=("$pkgname::git+$_repo")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname" || return 1
+  printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd "$pkgname" || return 1
+  cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+}
+
+build() {
+  cd "$pkgname" || return 1
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname" || return 1
+  cargo test --frozen --release --all-targets
+}
+
+package() {
+  cd "$pkgname" || return 1
+
+  install -Dm755 "target/release/modular-resource-viewer" \
+    "$pkgdir/usr/bin/modular-resource-viewer"
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 docs/configuration.md "$pkgdir/usr/share/doc/$pkgname/configuration.md"
+
+  install -Dm644 theme.json "$pkgdir/usr/share/modular-resource-viewer/theme.json"
+  install -Dm644 test.json "$pkgdir/usr/share/modular-resource-viewer/test.json"
+  install -Dm644 examples/full.json \
+    "$pkgdir/usr/share/modular-resource-viewer/examples/full.json"
+
+  install -Dm644 "$startdir/modular-resource-viewer.desktop" \
+    "$pkgdir/usr/share/applications/modular-resource-viewer.desktop"
+  install -Dm644 "$startdir/modular-resource-viewer.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/modular-resource-viewer.svg"
+  install -Dm644 "$startdir/modular-resource-viewer.metainfo.xml" \
+    "$pkgdir/usr/share/metainfo/modular-resource-viewer.metainfo.xml"
+
+  install -Dm644 "$startdir/config.json" \
+    "$pkgdir/etc/xdg/modular-resource-viewer/config.json"
+  install -Dm644 theme.json \
+    "$pkgdir/etc/xdg/modular-resource-viewer/theme.json"
+}

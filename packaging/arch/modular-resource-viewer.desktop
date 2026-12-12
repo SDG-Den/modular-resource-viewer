@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Modular Resource Viewer
+Comment=JSON-configured command-output dashboard
+Exec=modular-resource-viewer
+TryExec=modular-resource-viewer
+Icon=modular-resource-viewer
+Terminal=false
+Categories=System;Monitor;
+Keywords=dashboard;monitor;system;conky;json;
+StartupNotify=true
+StartupWMClass=modular-resource-viewer

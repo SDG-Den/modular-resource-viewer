@@ -9,12 +9,19 @@ file or the theme.
 - If no path is given, the program tries, in order:
   1. `$XDG_CONFIG_HOME/modular-resource-viewer/config.json`
   2. `$HOME/.config/modular-resource-viewer/config.json`
-  3. `./config.json`
-  4. `./test.json`
+  3. Each `$XDG_CONFIG_DIRS` entry (default `/etc/xdg`) +
+     `modular-resource-viewer/config.json`
+  4. `/usr/share/modular-resource-viewer/config.json`
+  5. `./config.json`
+  6. `./test.json`
 
 A complete example using every module type is in
 [`examples/full.json`](../examples/full.json). The small smoke-test config is
 [`test.json`](../test.json).
+
+If no config is found, the program does not exit. It opens a window with a
+message explaining where to place a config and how to launch with an explicit
+path.
 
 ## Scalar type coercion
 
@@ -57,9 +64,31 @@ only required ones.
 | `gridsize` | string `"w,h"` | `"1,1"` | Cell span. Width and height are clamped to the grid and to at least 1. |
 | `warnlevel` | number or absent | absent | Value at or above which the module uses the theme's warning color. |
 | `critlevel` | number or absent | absent | Value at or above which the module uses the theme's critical color. Takes precedence over `warnlevel`. |
+| `onclick` | string or object | absent | Action when the module body is clicked. `"none"` (no action), `"run"` (run `command` now), or `{ "command": "..." }` (run a detached shell command; output ignored). The RUN button always runs `command`. |
 
 Fields that are irrelevant to a module type are ignored (for example,
 `direction` on a `value` module).
+
+### Click behavior
+
+Every module has a small `RUN` button in its top-right corner when the cell is
+large enough. Clicking it runs that module's `command` immediately on the
+worker thread and applies the result without waiting for the next `updaterate`
+tick. It does not change the regular polling schedule.
+
+`onclick` controls clicking the rest of the module body:
+
+| `onclick` | Behavior |
+|---|---|
+| absent | No module-body action. The RUN button still works. |
+| `"none"` | No module-body action. |
+| `"run"` | Clicking the module body runs the module's `command` immediately, exactly like the RUN button. |
+| `{ "command": "alacritty -e htop" }` | Clicking the module body launches the given shell command as a detached, fire-and-forget process. Its stdout/stderr are discarded, and it is not subject to the module timeout. |
+
+Clicking the RUN button never triggers the `onclick` action. When a module has
+an enabled `onclick`, hovering the body highlights its border and shows a
+pointing-hand cursor. Actions run as the current user with the same trust model
+as module commands.
 
 ### Return types
 
