@@ -1,0 +1,108 @@
+{
+  "theme": "../theme.json",
+  "gridwidth": 16,
+  "gridheight": 9,
+  "fullscreen": true,
+  "updaterate": 2,
+  "timeout": 2,
+  "gap": 8,
+  "modules": [
+    {
+      "type": "speedometer",
+      "title": "CPU",
+      "command": "top -bn 2 -d 0.01 | grep '^%Cpu' | tail -n 1 | awk '{print $2+$4+$6}'",
+      "returntype": "float",
+      "displaytype": "percent",
+      "gridpos": "0,0",
+      "gridsize": "4,4",
+      "warnlevel": 80,
+      "critlevel": 95
+    },
+    {
+      "type": "meter",
+      "title": "RAM used",
+      "command": "free -m | awk '/Mem:/ {printf \"%.1f\", $3/1024}'",
+      "returntype": "float",
+      "displaytype": "GB",
+      "min": 0,
+      "max": 0,
+      "direction": "right",
+      "gridpos": "4,0",
+      "gridsize": "6,2"
+    },
+    {
+      "type": "value",
+      "title": "Uptime",
+      "command": "awk '{printf \"%d days, %d hours\", $1/86400, ($1%86400)/3600}' /proc/uptime",
+      "returntype": "string",
+      "displaytype": "raw",
+      "gridpos": "10,0",
+      "gridsize": "3,2"
+    },
+    {
+      "type": "bool",
+      "title": "Internet",
+      "command": "ping -c1 -W1 1.1.1.1 >/dev/null 2>&1 && echo true || echo false",
+      "returntype": "bool",
+      "gridpos": "13,0",
+      "gridsize": "3,2"
+    },
+    {
+      "type": "graph",
+      "title": "Load average",
+      "command": "cut -d' ' -f1 /proc/loadavg",
+      "returntype": "float",
+      "displaytype": "raw",
+      "variant": "line",
+      "history": 60,
+      "gridpos": "4,2",
+      "gridsize": "6,2"
+    },
+    {
+      "type": "switch",
+      "title": "System state",
+      "command": "systemctl is-system-running 2>/dev/null || true",
+      "returntype": "string",
+      "gridpos": "10,2",
+      "gridsize": "6,2",
+      "states": [
+        { "match": "running", "color": "ok", "text": "RUNNING" },
+        { "match": "degraded", "color": "warn", "text": "DEGRADED" },
+        { "match": "starting", "color": "warn", "text": "STARTING" },
+        { "match": "stopping", "color": "crit", "text": "STOPPING" },
+        { "match": "maintenance", "color": "crit", "text": "MAINTENANCE" },
+        { "match": "offline", "color": "crit", "text": "OFFLINE" }
+      ]
+    },
+    {
+      "type": "raw",
+      "title": "Kernel",
+      "command": "uname -srm",
+      "returntype": "string",
+      "gridpos": "0,4",
+      "gridsize": "4,5"
+    },
+    {
+      "type": "log",
+      "title": "Top processes",
+      "command": "ps -eo pid,comm,%cpu --sort=-%cpu | head -n 12",
+      "returntype": "string",
+      "gridpos": "4,4",
+      "gridsize": "6,5"
+    },
+    {
+      "type": "meter",
+      "title": "Disk /",
+      "command": "df --output=pcent / | tail -1 | tr -dc '0-9'",
+      "returntype": "int",
+      "displaytype": "percent",
+      "min": 0,
+      "max": 100,
+      "direction": "up",
+      "warnlevel": 80,
+      "critlevel": 90,
+      "gridpos": "10,4",
+      "gridsize": "6,5"
+    }
+  ]
+}

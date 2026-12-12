@@ -1,0 +1,32 @@
+{
+    "theme": "./theme.json",
+    "gridheight": "9",
+    "gridwidth": "16",
+    "fullscreen": "true",
+    "updaterate": "2",
+    "modules": [
+        {
+        "type": "speedometer",
+        "title": "CPU",
+        "command": "top -bn 2 -d 0.01 | grep '^%Cpu' | tail -n 1 | gawk '{print $2+$4+$6}'",
+        "returntype": "float",
+        "displaytype": "percent",
+        "gridpos": "0,0",
+        "gridsize": "1,1",
+        "warnlevel": "80",
+        "critlevel": "95"
+    },
+    {
+        "type": "meter",
+        "direction": "right",
+        "title": "RAM used",
+        "command": "free -m | awk '/Mem:/ {printf \"%.1f\", $3/1024}'",
+        "returntype": "float",
+        "displaytype": "GB",
+        "min": "0",
+        "max": "0",
+        "gridpos": "0,1",
+        "gridsize": "5,1"
+    }
+    ]
+}
